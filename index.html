@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>विद्या</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:sans-serif;background:#fdf2f8;color:#222}
+.page{display:none;min-height:100vh;padding:18px}
+.page.show{display:block}
+.center{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+h1{color:#be185d;margin:8px 0}
+.tag{color:#555;font-size:16px}
+.btn{display:block;width:100%;max-width:340px;margin:10px auto;padding:15px;border:0;border-radius:12px;background:#be185d;color:#fff;font-size:18px;cursor:pointer}
+.btn.alt{background:#fff;color:#be185d;border:2px solid #be185d}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.chip{background:#fff;border:1px solid #be185d;color:#be185d;padding:8px 12px;border-radius:20px;font-size:14px;cursor:pointer}
+.card{background:#fff;border-radius:16px;padding:20px;max-width:360px;margin:12px auto;box-shadow:0 4px 18px rgba(0,0,0,.1)}
+input{width:100%;padding:13px;margin:7px 0;border:1px solid #ddd;border-radius:10px;font-size:16px}
+#msg,#a-msg{margin-top:10px;min-height:20px;font-size:15px}
+.err{color:#dc2626}.ok{color:#16a34a}
+.menu{display:none;position:absolute;background:#fff;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.2);padding:6px;z-index:5}
+.menu div{padding:10px 16px;cursor:pointer}
+</style>
+</head>
+<body>
+
+<!-- पहली स्क्रीन -->
+<div id="p-splash" class="page show center">
+  <svg width="120" height="120" viewBox="0 0 120 120"><g fill="#f472b6"><ellipse cx="60" cy="58" rx="14" ry="34"/><ellipse cx="60" cy="58" rx="14" ry="34" transform="rotate(-35 60 90)"/><ellipse cx="60" cy="58" rx="14" ry="34" transform="rotate(35 60 90)"/></g><ellipse cx="60" cy="96" rx="38" ry="8" fill="#be185d"/></svg>
+  <h1 style="font-size:46px">विद्या</h1>
+  <p class="tag">जब अटको, विद्या है ना।</p>
+  <button class="btn" onclick="go('p-lang')">शुरू करें</button>
+</div>
+
+<!-- भाषा चुनना -->
+<div id="p-lang" class="page">
+  <h2 style="text-align:center;color:#be185d">भाषा चुनिए</h2>
+  <button class="btn alt" onclick="setLang('hi')">हिन्दी</button>
+  <button class="btn alt" onclick="setLang('en')">English</button>
+  <button class="btn alt" onclick="setLang('gu')">ગુજરાતી</button>
+</div>
+
+<!-- लॉगिन चुनना -->
+<div id="p-choose" class="page">
+  <div class="top">
+    <span class="chip" onclick="toggleMenu()">🏫 स्कूल / ट्यूशन / ओनर</span>
+    <span class="chip" onclick="go('p-lang')">🌐 भाषा</span>
+  </div>
+  <div id="menu" class="menu">
+    <div onclick="startLogin('admin','स्कूल लॉगिन')">स्कूल लॉगिन</div>
+    <div onclick="startLogin('admin','ट्यूशन लॉगिन')">ट्यूशन लॉगिन</div>
+    <div onclick="startLogin('owner','ओनर लॉगिन')">ओनर लॉगिन</div>
+  </div>
+  <div class="center" style="min-height:60vh">
+    <h2 style="color:#be185d">आप कौन हैं?</h2>
+    <button class="btn" onclick="startLogin('student','बच्चा लॉगिन')">🎒 बच्चा</button>
+    <button class="btn" onclick="startLogin('parent','पेरेंट लॉगिन')">👨‍👩‍👧 पेरेंट</button>
+    <button class="btn" onclick="startLogin('teacher','टीचर लॉगिन')">👩‍🏫 टीचर</button>
+  </div>
+</div>
+
+<!-- असली लॉगिन पेज -->
+<div id="p-login" class="page">
+  <div class="top">
+    <span class="chip" onclick="go('p-choose')">⬅ पीछे</span>
+    <span class="chip" onclick="go('p-lang')">🌐 भाषा</span>
+  </div>
+  <div class="card">
+    <h2 id="login-title" style="color:#be185d;text-align:center">लॉगिन</h2>
+    <input id="email" type="text" placeholder="आईडी या ईमेल" autocomplete="username">
+    <input id="pass" type="password" placeholder="पासवर्ड" autocomplete="current-password">
+    <button class="btn" onclick="login()">लॉगिन करें</button>
+    <div id="msg"></div>
+  </div>
+</div>
+
+<!-- ओनर पेज -->
+<div id="p-owner" class="page">
+  <h2 style="color:#be185d">नमस्ते सर 🙏</h2>
+  <div class="card" style="text-align:center">
+    <div style="font-size:15px;color:#666">कुल कमाई</div>
+    <div style="font-size:40px;color:#16a34a;font-weight:bold">₹ 0</div>
+  </div>
+  <div class="card">
+    <div>स्कूल: <b id="o-schools">-</b></div>
+    <div>बच्चे: <b id="o-students">-</b></div>
+  </div>
+  <button class="btn alt" onclick="logout()">लॉगआउट</button>
+</div>
+
+<!-- बच्चे का होम -->
+<div id="p-student" class="page" style="background:#fff7ed">
+  <h2 style="color:#ea580c;text-align:center">नमस्ते <span id="s-name">बच्चे</span> 🌟</h2>
+  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+    <button class="chip" onclick="alert('प्रोफ़ाइल और विषय')">📘 मेनू</button>
+    <button class="chip" onclick="alert('प्रश्न पत्र और हल')">📝 प्रश्न-उत्तर</button>
+    <button class="chip" onclick="alert('टेस्ट')">✅ टेस्ट</button>
+  </div>
+  <div style="display:flex;gap:20px;justify-content:center;margin:40px 0">
+    <button onclick="ask()" style="width:120px;height:120px;border-radius:50%;border:0;background:#ea580c;color:#fff;font-size:15px">🎤<br>AI से पूछो</button>
+    <button onclick="alert('सवाल टीचर को भेज दिया गया')" style="width:120px;height:120px;border-radius:50%;border:0;background:#be185d;color:#fff;font-size:15px">🎤<br>टीचर से पूछो</button>
+  </div>
+  <div id="answer" class="card" style="display:none"></div>
+  <button class="btn alt" onclick="logout()">लॉगआउट</button>
+</div>
+
+<!-- पेरेंट, टीचर पेज -->
+<div id="p-parent" class="page">
+  <h2 style="color:#be185d">पेरेंट पेज</h2>
+  <div class="card">बच्चों के नाम यहाँ दिखेंगे</div>
+  <div class="card">बच्चे की प्रगति यहाँ दिखेगी</div>
+  <button class="btn" onclick="alert('प्रिंसिपल या टीचर से जुड़ें')">जुड़ें</button>
+  <button class="btn alt" onclick="logout()">लॉगआउट</button>
+</div>
+<div id="p-teacher" class="page">
+  <h2 style="color:#be185d">टीचर पेज</h2>
+  <div class="card">क्लास, विषय और बच्चों की गिनती</div>
+  <div class="card">बच्चों की सूची और रिजल्ट</div>
+  <button class="btn alt" onclick="logout()">लॉगआउट</button>
+</div>
+
+<!-- एडमिन पेज: बच्चा जोड़ना -->
+<div id="p-admin" class="page">
+  <h2 style="color:#be185d">एडमिन पेज</h2>
+  <div class="card">
+    <h3>नया बच्चा जोड़ें</h3>
+    <input id="a-name" type="text" placeholder="बच्चे का नाम">
+    <input id="a-id" type="text" placeholder="बच्चे की आईडी (जैसे ravi8a)">
+    <input id="a-pass" type="text" placeholder="पासवर्ड (कम से कम 6 अक्षर)">
+    <input id="a-class" type="number" min="1" max="12" placeholder="क्लास (1 से 12)">
+    <input id="a-sec" type="text" placeholder="सेक्शन (जैसे A)" value="A">
+    <button class="btn" onclick="addStudent()">बच्चा जोड़ें</button>
+    <div id="a-msg"></div>
+  </div>
+  <button class="btn alt" onclick="logout()">लॉगआउट</button>
+</div>
+
+<script>
+const sb = supabase.createClient(
+  'https://awqnalmiqqvyfcieghiq.supabase.co',
+  'sb_publishable_nuTEw3iiuYy1ZBGvB6KNsg_-b5neBUr'
+);
+
+let wantRole = '';
+
+function go(id){
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('show'));
+  document.getElementById(id).classList.add('show');
+  document.getElementById('menu').style.display = 'none';
+}
+
+function setLang(l){ localStorage.setItem('lang', l); go('p-choose'); }
+
+function toggleMenu(){
+  const m = document.getElementById('menu');
+  m.style.display = m.style.display === 'block' ? 'none' : 'block';
+}
+
+function startLogin(role, title){
+  wantRole = role;
+  document.getElementById('login-title').textContent = title;
+  document.getElementById('msg').textContent = '';
+  go('p-login');
+}
+
+async function login(){
+  const msg = document.getElementById('msg');
+  msg.className = ''; msg.textContent = 'जाँच रहा हूँ...';
+  let email = document.getElementById('email').value.trim();
+  const password = document.getElementById('pass').value;
+  if (wantRole === 'student' && !email.includes('@')) { email = email.toLowerCase() + '@students.vidya'; }
+  const { data, error } = await sb.auth.signInWithPassword({ email, password });
+  if (error) { msg.className = 'err'; msg.textContent = 'लॉगिन नहीं हुआ: ' + error.message; return; }
+  const { data: prof, error: e2 } = await sb.from('profiles').select('full_name, role').eq('id', data.user.id).single();
+  if (e2 || !prof) { msg.className = 'err'; msg.textContent = 'प्रोफ़ाइल नहीं मिली'; return; }
+  if (prof.role !== wantRole) {
+    await sb.auth.signOut();
+    msg.className = 'err'; msg.textContent = 'यह अकाउंट इस लॉगिन का नहीं है';
+    return;
+  }
+  openHome(prof);
+}
+
+async function openHome(prof){
+  if (prof.role === 'owner') {
+    const s = await sb.from('organizations').select('id', { count: 'exact', head: true });
+    const k = await sb.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'student');
+    document.getElementById('o-schools').textContent = s.count ?? 0;
+    document.getElementById('o-students').textContent = k.count ?? 0;
+    go('p-owner');
+  } else if (prof.role === 'student') {
+    document.getElementById('s-name').textContent = prof.full_name;
+    go('p-student');
+  } else {
+    go('p-' + prof.role);
+  }
+}
+
+async function addStudent(){
+  const m = document.getElementById('a-msg');
+  m.className = ''; m.textContent = 'जोड़ रहा हूँ...';
+  const { error } = await sb.rpc('admin_create_student', {
+    p_full_name: document.getElementById('a-name').value.trim(),
+    p_login_id: document.getElementById('a-id').value.trim(),
+    p_password: document.getElementById('a-pass').value,
+    p_class_no: parseInt(document.getElementById('a-class').value),
+    p_section: document.getElementById('a-sec').value.trim() || 'A'
+  });
+  if (error) { m.className = 'err'; m.textContent = 'नहीं हुआ: ' + error.message; return; }
+  m.className = 'ok'; m.textContent = '✅ बच्चा जुड़ गया';
+}
+
+function ask(){
+  const a = document.getElementById('answer');
+  a.style.display = 'block';
+  a.textContent = 'यह एक नमूना जवाब है। असली AI सबसे आखिर में जुड़ेगा।';
+}
+
+async function logout(){
+  await sb.auth.signOut();
+  document.getElementById('pass').value = '';
+  go('p-choose');
+}
+</script>
+</body>
+</html>
